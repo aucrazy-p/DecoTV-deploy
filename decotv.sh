@@ -199,7 +199,7 @@ print_key_info(){
   echo -e "                  X-Forwarded-Proto \$scheme / X-Real-IP / X-Forwarded-For"
   echo -e "                  (HTTPS 公网必传, 否则 Cookie 与 m3u8 代理地址会出错)"
   echo -e " 数据目录       : $DATA_ROOT"
-  echo -e " 备份目录       : $BACKUP_DIR (菜单 9 备份, 保留最近 10 份)"
+  echo -e " 备份目录       : $BACKUP_DIR (菜单 10 备份, 保留最近 10 份)"
   echo -e " 管理命令       : ${C_G}decotv${C_0} (等价: bash $BASE_DIR/decotv.sh)"
   echo -e " 防火墙         : 无需放行 ${port}, 端口仅绑定 127.0.0.1"
   echo -e " 认证           : 固定 password, 需输 PASSWORD 登录 (无免登录模式)"
@@ -553,9 +553,9 @@ case_main(){
     6|logs)     dc logs -f --tail 200 ;;
     7|port)     do_change_port ;;
     8|passwd)   do_passwd ;;
-    9|backup)   do_backup ;;
-    10|restore) do_restore ;;
-    11|storage) do_storage ;;
+    9|storage)  do_storage ;;
+    10|backup)   do_backup ;;
+    11|restore)  do_restore ;;
     12|uninstall) do_uninstall ;;
     0|exit)     exit 0 ;;
     *) err "未知命令: ${1:-} (可用: install|status|start|stop|restart|logs|backup|restore|storage|passwd|port|uninstall 或编号 1-12)"; return 1 ;;

@@ -81,7 +81,7 @@ curl -fsSL https://cdn.jsdelivr.net/gh/aucrazy-p/DecoTV-deploy@main/install.sh |
 | `redis` | redis 容器（端口 6379），已开 `--appendonly yes`，仍有一定丢数据风险 | 一般 |
 | `upstash` | 外部 Upstash Redis（HTTPS ENDPOINT + TOKEN），不占本地资源 | 有外部服务时 |
 
-切换模式（菜单 11）**不会迁移数据**，各模式数据不互通；旧数据目录保留但不挂载。从本地模式迁数据库模式，需手动导出配置再导入（见上游 README）。
+切换模式（菜单 9）**不会迁移数据**，各模式数据不互通；旧数据目录保留但不挂载。从本地模式迁数据库模式，需手动导出配置再导入（见上游 README）。
 
 ## 认证与改密码
 
@@ -105,7 +105,7 @@ proxy_set_header X-Forwarded-Proto $scheme;
 
 注意：`https://域名:非443端口` 反代时务必传带端口的 `$http_host`，否则后续 m3u8 代理请求会丢端口。网站 SSL 页签申请证书并开启强制 HTTPS。
 
-## 备份与恢复（菜单 9 / 10）
+## 备份与恢复（菜单 10 / 11）
 
 - 备份打包 `.env` + 实际 compose + 下载缓存 + 当前模式的数据目录，默认暂停容器保证一致性，保留最近 10 份。
 - 恢复前当前数据目录自动转 `.bak-<时间戳>`，可回退；若备份包不完整会**回滚原数据**，不会让容器以空目录启动。
