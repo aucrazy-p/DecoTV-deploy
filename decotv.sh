@@ -512,22 +512,35 @@ show_menu(){
   clear
   local st port
   st=$(container_status); port=$(get_port)
-  echo -e "${C_C}======== DecoTV 管理菜单 ========${C_0}"
+  echo -e "${C_C}========== DecoTV 管理菜单 ==========${C_0}"
   if [ "$st" = "running" ]; then
-    echo -e " 状态: ${C_G}运行中${C_0}  端口: 127.0.0.1:${port}  存储: $(get_storage)"
+    echo -e " 状态 ${C_G}运行中${C_0}   端口 127.0.0.1:${port}   存储 $(get_storage)"
+  elif [ "$st" = "not-found" ]; then
+    echo -e " 状态 ${C_Y}未安装${C_0}   选 1 开始安装"
+  elif [ "$st" = "exited" ] || [ "$st" = "stopped" ]; then
+    echo -e " 状态 ${C_R}已停止${C_0}   选 4 启动"
   else
-    echo -e " 状态: ${C_R}${st}${C_0}"
+    echo -e " 状态 ${C_R}${st}${C_0}"
   fi
-  echo -e "${C_C}=================================${C_0}"
-  echo " 1) 安装 / 更新"
-  echo " 2) 状态"
-  echo " 3) 启动            6) 查看日志"
-  echo " 4) 停止            7) 更改端口"
-  echo " 5) 重启            8) 修改管理员密码"
-  echo " 9) 备份数据        10) 恢复数据"
-  echo "11) 存储模式设置    12) 卸载"
-  echo " 0) 退出"
-  echo -e "${C_C}=================================${C_0}"
+  echo -e "${C_C}=====================================${C_0}"
+  echo -e " ${C_C}[ 服务 ]${C_0}"
+  echo "   1) 安装 / 更新"
+  echo "   2) 状态"
+  echo "   3) 启动"
+  echo "   4) 停止"
+  echo "   5) 重启"
+  echo "   6) 查看日志"
+  echo -e " ${C_C}[ 配置 ]${C_0}"
+  echo "   7) 更改端口"
+  echo "   8) 修改管理员密码"
+  echo "   9) 存储模式设置"
+  echo -e " ${C_C}[ 数据 ]${C_0}"
+  echo "  10) 备份数据"
+  echo "  11) 恢复数据"
+  echo -e " ${C_C}[ 其他 ]${C_0}"
+  echo "  12) 卸载"
+  echo "   0) 退出"
+  echo -e "${C_C}=====================================${C_0}"
 }
 
 case_main(){
