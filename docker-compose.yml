@@ -1,0 +1,76 @@
+# DecoTV docker-compose 模板 (aucrazy-p/DecoTV-deploy)
+#
+# 注意: 实际部署文件由管理菜单 decotv.sh 动态生成到 /opt/decotv-deploy/docker-compose.yml,
+#       会按 .env 的 HOST_PORT / STORAGE_TYPE 渲染端口、环境变量与依赖容器。
+#       本文件仅作展示与说明, 请勿手工维护服务器上的实际 compose。
+#
+# 上游项目: https://github.com/Decohererk/DecoTV
+# 认证固定 password: NEXT_PUBLIC_AUTH_MODE=password / PUBLIC_ALLOW_ADMIN=false
+
+name: decotv
+
+services:
+  decotv:
+    image: ghcr.io/decohererk/decotv:latest
+    container_name: decotv
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"   # 仅绑定本机, 公网访问走 1panel 反代
+    volumes:
+      - /opt/decotv/downloads:/app/.cache/ffmpeg-downloads
+    environment:
+      - PASSWORD='your_admin_password'      # 登录密码就是这个变量
+      - NEXT_PUBLIC_STORAGE_TYPE=localstorage
+      - NEXT_PUBLIC_AUTH_MODE=password
+      - PUBLIC_ALLOW_ADMIN=false
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ---- 存储模式差异 (由 decotv.sh 按 STORAGE_TYPE 自动生成) ----
+#
+# kvrocks (推荐):
+#   decotv.environment 增加:
+#     - USERNAME=admin
+#     - NEXT_PUBLIC_STORAGE_TYPE=kvrocks
+#     - KVROCKS_URL=redis://decotv-kvrocks:6666
+#   decotv.depends_on: [decotv-kvrocks]
+#   追加服务:
+#     decotv-kvrocks:
+#       image: apache/kvrocks
+#       container_name: decotv-kvrocks
+#       restart: unless-stopped
+#       volumes:
+#         - /opt/decotv/kvrocks-data:/var/lib/kvrocks
+#
+# redis (注意持久化):
+#   decotv.environment 增加:
+#     - USERNAME=admin
+#     - NEXT_PUBLIC_STORAGE_TYPE=redis
+#     - REDIS_URL=redis://decotv-redis:6379
+#   decotv.depends_on: [decotv-redis]
+#   追加服务:
+#     decotv-redis:
+#       image: redis:alpine
+#       container_name: decotv-redis
+#       restart: unless-stopped
+#       command: redis-server --appendonly yes
+#       volumes:
+#         - /opt/decotv/redis-data:/data
+#
+# upstash (外部服务):
+#   decotv.environment 增加:
+#     - USERNAME=admin
+#     - NEXT_PUBLIC_STORAGE_TYPE=upstash
+#     - UPSTASH_URL=https://xxx.upstash.io
+#     - UPSTASH_TOKEN=xxx
+#
+# 检测到 1panel-network 存在时, 所有服务自动追加:
+#   networks:
+#     - 1panel-network
+# 以及顶层:
+#   networks:
+#     1panel-network:
+#       external: true
