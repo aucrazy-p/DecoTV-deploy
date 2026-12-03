@@ -64,6 +64,25 @@ get_port(){ get_cfg HOST_PORT 3000; }
 get_storage(){ get_cfg STORAGE_TYPE localstorage; }
 container_status(){ docker inspect -f '{{.State.Status}}' decotv 2>/dev/null || echo "not-found"; }
 
+# apache/kvrocks 镜像把 kvrocks.conf 放在 /var/lib/kvrocks/ 并由 entrypoint 用 -c 指定。
+# 我们把宿主空目录 bind mount 到 /var/lib/kvrocks 会遮蔽镜像自带配置, 容器报
+# "failed to open file /var/lib/kvrocks/kvrocks.conf" 无限重启。
+# 启动前若宿主目录缺配置, 从镜像 docker cp 一份出来; 数据仍落同一目录, 备份逻辑不变。
+ensure_kvrocks_conf(){
+  mkdir -p "$KVROCKS_DIR"
+  [ -f "$KVROCKS_DIR/kvrocks.conf" ] && return 0
+  local cid
+  cid=$(docker create "$KVROCKS_IMAGE" 2>/dev/null) || {
+    warn "无法从镜像提取 kvrocks.conf, 容器可能启动失败"; return 1;
+  }
+  if docker cp "$cid:/var/lib/kvrocks/kvrocks.conf" "$KVROCKS_DIR/kvrocks.conf" 2>/dev/null; then
+    info "已从镜像预置 kvrocks.conf 到 $KVROCKS_DIR"
+  else
+    warn "kvrocks.conf 提取失败, 容器可能启动失败"
+  fi
+  docker rm "$cid" >/dev/null 2>&1
+}
+
 probe(){
   local port; port=$(get_port)
   local code
@@ -266,7 +285,7 @@ do_install(){
   info "拉取镜像 ..."
   docker pull "$(get_cfg IMAGE "$IMAGE")" || { err "镜像拉取失败, 请检查网络或配置镜像加速"; return 1; }
   case "$(get_storage)" in
-    kvrocks) docker pull "$KVROCKS_IMAGE" || warn "kvrocks 镜像拉取失败, 启动可能失败" ;;
+    kvrocks) docker pull "$KVROCKS_IMAGE" || warn "kvrocks 镜像拉取失败, 启动可能失败"; ensure_kvrocks_conf ;;
     redis)   docker pull "$REDIS_IMAGE"   || warn "redis 镜像拉取失败, 启动可能失败" ;;
   esac
   dc up -d || { err "容器启动失败, 可用菜单 6 查看日志"; return 1; }
@@ -469,7 +488,7 @@ do_storage(){
   [ "$s" = upstash ] && { set_cfg UPSTASH_URL "$upurl"; set_cfg UPSTASH_TOKEN "$uptoken"; }
   gen_compose
   case "$s" in
-    kvrocks) docker pull "$KVROCKS_IMAGE" || warn "kvrocks 镜像拉取失败" ;;
+    kvrocks) docker pull "$KVROCKS_IMAGE" || warn "kvrocks 镜像拉取失败"; ensure_kvrocks_conf ;;
     redis)   docker pull "$REDIS_IMAGE"   || warn "redis 镜像拉取失败" ;;
   esac
   dc up -d --force-recreate && info "存储模式已切换为 $s"

@@ -83,6 +83,14 @@ curl -fsSL https://cdn.jsdelivr.net/gh/aucrazy-p/DecoTV-deploy@main/install.sh |
 
 切换模式（菜单 9）**不会迁移数据**，各模式数据不互通；旧数据目录保留但不挂载。从本地模式迁数据库模式，需手动导出配置再导入（见上游 README）。
 
+> **kvrocks 排障**：`apache/kvrocks` 镜像把 `kvrocks.conf` 放在 `/var/lib/kvrocks/`，而脚本把宿主目录 bind mount 到该路径会遮蔽它。脚本启动前会自动从镜像 `docker cp` 一份配置到宿主目录（`ensure_kvrocks_conf`）。若看到容器反复重启并报 `Failed to load config ... kvrocks.conf: No such file or directory`，说明配置文件缺失，执行：
+> ```bash
+> docker create --name kvrocks-conf-tmp apache/kvrocks
+> docker cp kvrocks-conf-tmp:/var/lib/kvrocks/kvrocks.conf /opt/decotv/kvrocks-data/kvrocks.conf
+> docker rm kvrocks-conf-tmp
+> cd /opt/decotv-deploy && docker compose -p decotv up -d --force-recreate decotv-kvrocks
+> ```
+
 ## 认证与改密码
 
 - 登录变量是 **`PASSWORD`**。上游 `.env.example` 里的 `ADMIN_PASSWORD` 只用于 m3u8 签名密钥兜底，不是登录密码——照抄那个名字会登不进去。

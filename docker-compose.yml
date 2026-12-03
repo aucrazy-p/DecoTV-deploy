@@ -44,6 +44,10 @@ services:
 #       restart: unless-stopped
 #       volumes:
 #         - /opt/decotv/kvrocks-data:/var/lib/kvrocks
+#       ⚠ 关键: 镜像把 kvrocks.conf 放在 /var/lib/kvrocks/ 且 entrypoint 用 -c 指定,
+#          bind mount 空目录会遮蔽该文件导致容器无限重启。decotv.sh 启动前会自动
+#          从镜像 docker cp 一份 kvrocks.conf 到宿主目录 (ensure_kvrocks_conf)。
+#          若手工维护 compose, 务必先拷配置: docker create + docker cp。
 #
 # redis (注意持久化):
 #   decotv.environment 增加:
