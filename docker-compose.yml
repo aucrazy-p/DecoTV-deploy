@@ -19,7 +19,7 @@ services:
     volumes:
       - /opt/decotv/downloads:/app/.cache/ffmpeg-downloads
     environment:
-      - PASSWORD='your_admin_password'      # 登录密码就是这个变量
+      - 'PASSWORD=your_admin_password'      # 登录密码就是这个变量(整体加引号, 不是只给值加)
       - NEXT_PUBLIC_STORAGE_TYPE=localstorage
       - NEXT_PUBLIC_AUTH_MODE=password
       - PUBLIC_ALLOW_ADMIN=false

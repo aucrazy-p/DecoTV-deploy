@@ -100,6 +100,11 @@ gen_compose(){
     echo "      - ${DOWNLOADS_DIR}:/app/.cache/ffmpeg-downloads"
     echo "    environment:"
     echo "      - $(yaml_env "PASSWORD=$pass")"
+    # 认证固定, 不给免登录入口
+    # 注意: 这两行必须在 case 之前, 否则 kvrocks/redis 分支里的 depends_on:
+    # 之后的认证行会被 YAML 当成 depends_on 的服务名, compose 报 undefined service
+    echo "      - NEXT_PUBLIC_AUTH_MODE=password"
+    echo "      - PUBLIC_ALLOW_ADMIN=false"
     case "$storage" in
       kvrocks)
         echo "      - $(yaml_env "USERNAME=$user")"
@@ -125,9 +130,6 @@ gen_compose(){
         echo "      - NEXT_PUBLIC_STORAGE_TYPE=localstorage"
         ;;
     esac
-    # 认证固定, 不给免登录入口
-    echo "      - NEXT_PUBLIC_AUTH_MODE=password"
-    echo "      - PUBLIC_ALLOW_ADMIN=false"
     echo "    logging:"
     echo "      driver: json-file"
     echo "      options:"
