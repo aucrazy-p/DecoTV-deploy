@@ -47,7 +47,9 @@ services:
 #       ⚠ 关键: 镜像把 kvrocks.conf 放在 /var/lib/kvrocks/ 且 entrypoint 用 -c 指定,
 #          bind mount 空目录会遮蔽该文件导致容器无限重启。decotv.sh 启动前会自动
 #          从镜像 docker cp 一份 kvrocks.conf 到宿主目录 (ensure_kvrocks_conf)。
-#          若手工维护 compose, 务必先拷配置: docker create + docker cp。
+#       ⚠ 镜像以 USER 999 (kvrocks) 运行, 宿主目录必须 chown -R 999:999,
+#          否则容器无法写每日日志/数据文件, 报 Permission denied 无限重启。
+#          若手工维护 compose, 务必先拷配置并修正属主。
 #
 # redis (注意持久化):
 #   decotv.environment 增加:

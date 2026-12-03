@@ -83,11 +83,16 @@ curl -fsSL https://cdn.jsdelivr.net/gh/aucrazy-p/DecoTV-deploy@main/install.sh |
 
 切换模式（菜单 9）**不会迁移数据**，各模式数据不互通；旧数据目录保留但不挂载。从本地模式迁数据库模式，需手动导出配置再导入（见上游 README）。
 
-> **kvrocks 排障**：`apache/kvrocks` 镜像把 `kvrocks.conf` 放在 `/var/lib/kvrocks/`，而脚本把宿主目录 bind mount 到该路径会遮蔽它。脚本启动前会自动从镜像 `docker cp` 一份配置到宿主目录（`ensure_kvrocks_conf`）。若看到容器反复重启并报 `Failed to load config ... kvrocks.conf: No such file or directory`，说明配置文件缺失，执行：
+> **kvrocks 排障**：`apache/kvrocks` 镜像把 `kvrocks.conf` 放在 `/var/lib/kvrocks/`，而脚本把宿主目录 bind mount 到该路径会遮蔽它。脚本启动前会自动从镜像 `docker cp` 一份配置到宿主目录，并把目录属主修正为 `999:999`（镜像以 `USER 999` 运行），由 `ensure_kvrocks_conf` 完成。若看到容器反复重启，按报错对症处理：
 > ```bash
+> # 报错1: Failed to load config ... kvrocks.conf: No such file or directory → 缺配置文件
 > docker create --name kvrocks-conf-tmp apache/kvrocks
 > docker cp kvrocks-conf-tmp:/var/lib/kvrocks/kvrocks.conf /opt/decotv/kvrocks-data/kvrocks.conf
 > docker rm kvrocks-conf-tmp
+>
+> # 报错2: Failed opening file /var/lib/kvrocks/kvrocks_YYYY-MM-DD.log ... Permission denied → 目录属主不对
+> chown -R 999:999 /opt/decotv/kvrocks-data
+>
 > cd /opt/decotv-deploy && docker compose -p decotv up -d --force-recreate decotv-kvrocks
 > ```
 

@@ -68,14 +68,20 @@ container_status(){ docker inspect -f '{{.State.Status}}' decotv 2>/dev/null || 
 # 我们把宿主空目录 bind mount 到 /var/lib/kvrocks 会遮蔽镜像自带配置, 容器报
 # "failed to open file /var/lib/kvrocks/kvrocks.conf" 无限重启。
 # 启动前若宿主目录缺配置, 从镜像 docker cp 一份出来; 数据仍落同一目录, 备份逻辑不变。
+# 另外镜像以 USER 999 (kvrocks) 运行, 宿主目录若属 root 则容器写不了每日日志和数据,
+# 报 "Failed opening file /var/lib/kvrocks/kvrocks_YYYY-MM-DD.log: Permission denied"
+# 并无限重启。故每次都修正属主为 999:999 (不能只在拷配置时做, 配置已存在时也要修)。
 ensure_kvrocks_conf(){
   mkdir -p "$KVROCKS_DIR"
+  chown -R 999:999 "$KVROCKS_DIR" 2>/dev/null || \
+    warn "无法设置 $KVROCKS_DIR 属主为 999:999, 容器可能无法写数据/日志"
   [ -f "$KVROCKS_DIR/kvrocks.conf" ] && return 0
   local cid
   cid=$(docker create "$KVROCKS_IMAGE" 2>/dev/null) || {
     warn "无法从镜像提取 kvrocks.conf, 容器可能启动失败"; return 1;
   }
   if docker cp "$cid:/var/lib/kvrocks/kvrocks.conf" "$KVROCKS_DIR/kvrocks.conf" 2>/dev/null; then
+    chown 999:999 "$KVROCKS_DIR/kvrocks.conf" 2>/dev/null || true
     info "已从镜像预置 kvrocks.conf 到 $KVROCKS_DIR"
   else
     warn "kvrocks.conf 提取失败, 容器可能启动失败"
